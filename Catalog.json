@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reader — NeoToon</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#06080d; color:#f1f5f9; font-family:system-ui,sans-serif; }
+    .bar { position:sticky; top:0; z-index:50; display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:rgba(6,8,13,.92); border-bottom:1px solid rgba(255,255,255,.1); }
+    .bar a, .bar select { color:#00d2ff; background:#0d121d; border:1px solid rgba(0,210,255,.3); padding:6px 10px; border-radius:8px; text-decoration:none; font-size:.85rem; }
+    .reader { max-width:820px; margin:0 auto; display:flex; flex-direction:column; }
+    .reader img { width:100%; height:auto; display:block; }
+    .ad-slot { margin:14px; padding:12px; text-align:center; font-size:.8rem; color:#94a3b8; border:1px dashed rgba(255,255,255,.15); border-radius:8px; display:none; }
+    .nav-bottom { max-width:820px; margin:16px auto 40px; padding:0 14px; display:flex; gap:10px; }
+    .nav-bottom a { flex:1; text-align:center; padding:12px; border-radius:10px; background:#00d2ff; color:#05080f; font-weight:700; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a href="index.html">← Beranda</a>
+    <select id="chSelect"></select>
+  </div>
+  <!-- Slot iklan: biarkan display:none saat uji coba awal -->
+  <div class="ad-slot" id="adTop">Slot Iklan Uji Coba</div>
+  <main class="reader" id="pages"></main>
+  <div class="nav-bottom" id="bottomNav"></div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const slug = params.get('slug');
+    const chParam = params.get('ch');
+
+    fetch('data/catalog.json').then(r => r.json()).then(catalog => {
+      const komik = catalog.find(x => x.slug === slug) || catalog[0];
+      if (!komik) return;
+      const chapters = komik.chapters || [];
+      const idx = Math.max(0, chapters.findIndex(c => c.ch === chParam));
+      const active = chapters[idx] || { ch: '1', pages: [] };
+
+      document.title = `${komik.title} Ch.${active.ch} — NeoToon`;
+      const sel = document.getElementById('chSelect');
+      sel.innerHTML = chapters.map(c => `<option value="${c.ch}" ${c.ch===active.ch?'selected':''}>Ch. ${c.ch}</option>`).join('');
+      sel.onchange = () => location.href = `reader.html?slug=${encodeURIComponent(komik.slug)}&ch=${encodeURIComponent(sel.value)}`;
+
+      document.getElementById('pages').innerHTML = active.pages.map(url => `<img src="${url}" loading="lazy" alt="Halaman komik">`).join('');
+
+      const prev = chapters[idx + 1];
+      const next = chapters[idx - 1];
+      document.getElementById('bottomNav').innerHTML = `
+        ${prev ? `<a href="reader.html?slug=${komik.slug}&ch=${prev.ch}">← Ch. ${prev.ch}</a>` : ''}
+        ${next ? `<a href="reader.html?slug=${komik.slug}&ch=${next.ch}">Ch. ${next.ch} →</a>` : ''}
+      `;
+    });
+  </script>
+</body>
+</html>
